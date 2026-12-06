@@ -1,7 +1,7 @@
 package scraper
 
 import (
-	"Hub/internal/gateways"
+//	"Hub/internal/gateways"
 	"context"
 	"encoding/base64"
 	"encoding/json"
@@ -13,6 +13,15 @@ import (
 	"github.com/PuerkitoBio/goquery"
 )
 
+type Kodik struct{
+	Client *http.Client
+}
+
+func NewKodik(c *http.Client) *Kodik{
+	return &Kodik{
+		Client: c,
+	}
+}
 
 type uRLParams struct{
 	D string `json:"d"`
@@ -59,7 +68,8 @@ func decodeKodikLink(encoded string) (string, error) {
 	return link, nil
 }
 
-func KodikPlayerVideoThread(Url string, refer string, c *http.Client, ctx context.Context)(string, error) {
+func (k *Kodik)VideoThread(Url string, refer string, ctx context.Context)(string, error) {
+	c := k.Client
 	r, err := http.NewRequestWithContext(ctx, http.MethodGet, Url, nil)
 	if err != nil{
 		return "", nil
@@ -85,7 +95,7 @@ func KodikPlayerVideoThread(Url string, refer string, c *http.Client, ctx contex
 	_, after, found := strings.Cut(JsData, "var urlParams = '")
 	rawJSON, _, found := strings.Cut(after, "';")
 	if !found {
-    	return "", gateways.NotData
+    	return "", nil
 	}
 	var Data uRLParams
 	if err := json.Unmarshal([]byte(rawJSON),&Data); err != nil{
@@ -93,7 +103,7 @@ func KodikPlayerVideoThread(Url string, refer string, c *http.Client, ctx contex
 	}
 	parts := strings.Split(Url, "/")
 	if len(parts) < 6{
-		return "", gateways.BadTypeKodik
+		return "", nil
 	}
 	mediaType := parts[3]
 	id := parts[4]
@@ -135,7 +145,7 @@ func KodikPlayerVideoThread(Url string, refer string, c *http.Client, ctx contex
 		return "", err
 	}
 	if resFtor.StatusCode != http.StatusOK{
-		return "", gateways.BadRequst
+		return "", nil
 	}
 	bodyFtor, err := io.ReadAll(resFtor.Body)
 	if err != nil{
