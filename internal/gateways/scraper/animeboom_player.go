@@ -9,6 +9,16 @@ import (
 	"github.com/PuerkitoBio/goquery"
 )
 
+type Animeboom struct{
+	Client *http.Client
+}
+
+func NewAnimeboom(c *http.Client) *Animeboom{
+	return &Animeboom{
+		Client: c,
+	}
+}
+
 type aniboomParams struct {
 	HLS          string `json:"hls"`
 	DASH         string `json:"dash"`
@@ -20,7 +30,8 @@ type aniboomStream struct {
 	Type string `json:"type"`
 }
 
-func ABoomPlayerVideoThread(Url string, refer string, c *http.Client, ctx context.Context)(string, error){
+func (a * Animeboom)VideoThread(Url string, refer string, ctx context.Context)(string, error){
+	c := a.Client
 	r, err := gateways.NewBasicRequst(ctx, Url)
 	if err != nil{
 		return "", err
@@ -39,7 +50,7 @@ func ABoomPlayerVideoThread(Url string, refer string, c *http.Client, ctx contex
 	}
 	rawParams, exists := doc.Find("video#video").First().Attr("data-parameters")
 	if !exists {
-		return "", gateways.NotFound
+		return "", gateways.ErrNotFound
 	}
 
 	var params aniboomParams
