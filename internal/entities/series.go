@@ -11,24 +11,24 @@ const( //качество
 )
 
 type Season struct{
-	Number int
-	VoiceTypes map[string]*VoiceStudio
+	Number int `json:"number"`
+	VoiceTypes map[string]*VoiceStudio `json:"voicetypes"`
 }
 
 type VoiceStudio struct{
-	Players map[string]*Player
+	Players map[string]*Player `json:"players"`
 }
 
 type Player struct{
-	Quality Quality
-	Episodes map[int]string
+	Quality Quality `json:"quality"`
+	Episodes map[int]string `json:"episodes"`
 }
 
 type Series struct{
-	Source string
-	Name string
-	Picture string
-	Seasons []*Season
+	Source string `json:"source"`
+	Name string `json:"name"`
+	Picture string `json:"picture"`
+	Seasons []*Season `json:"seasons"`
 }
 
 func (q Quality) String() string{
