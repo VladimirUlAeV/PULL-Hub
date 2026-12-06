@@ -5,10 +5,20 @@ import (
 	"Hub/internal/gateways"
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
-
 	"net/http"
 )
+
+type CVH struct{
+	Client *http.Client
+}
+
+func NewCVH(c *http.Client) *CVH{
+	return &CVH{
+		Client: c,
+	}
+}
 
 type items struct{
 	VkId string `json:"vkId"`
@@ -33,7 +43,7 @@ type videoM3u8 struct{
 func CvhPlayerEpisodesParse(c *http.Client, url string, refer string, ctx context.Context)([]*entities.Season ,error){
 	r, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil{
-		return nil, err
+		return nil, fmt.Errorf("CvhPlayerEpisodesParse get %s: %w: %w", url, entities.ErrUnknown, err)
 	}
 
 	r.Header.Set("accept","application/json")
@@ -45,17 +55,20 @@ func CvhPlayerEpisodesParse(c *http.Client, url string, refer string, ctx contex
 
 	res, err := c.Do(r)
 	if err != nil{
-		return nil, err
+		return nil, fmt.Errorf("CvhPlayerEpisodesParse get %s: %w: %w", url, gateways.ErrNetwork, err)
 	}
-	body, err := io.ReadAll(res.Body)
-	if err != nil{
-		return nil, err
+	if res.StatusCode != http.StatusOK{
+		return nil, fmt.Errorf("CvhPlayerEpisodesParse get %s: %w: %d", url, gateways.ErrNetwork, res.StatusCode)
 	}
 	defer res.Body.Close()
+	body, err := io.ReadAll(res.Body)
+	if err != nil{
+		return nil, fmt.Errorf("CvhPlayerEpisodesParse get %s: %w: %w", url, entities.ErrUnknown, err)
+	}
 
 	var episodesData episodesJson
 	if err := json.Unmarshal(body, &episodesData); err != nil{
-		return nil, err
+		return nil, fmt.Errorf("CvhPlayerEpisodesParse get %s: %w: %w", url, gateways.ErrSiteParse, err)
 	}
 	
 	var allSeason []*entities.Season
@@ -90,10 +103,10 @@ func CvhPlayerEpisodesParse(c *http.Client, url string, refer string, ctx contex
 			actualSeason.VoiceTypes[voice] = voiceStudio
 		}
 
-		player, ok := voiceStudio.Players["CVH"]
+		player, ok := voiceStudio.Players["cvh"]
 		if !ok{
 			player = entities.NewPlayer(2, nil)
-			voiceStudio.Players["CVH"] = player
+			voiceStudio.Players["cvh"] = player
 		}
 		
 		if _, ok = player.Episodes[item.Episod]; !ok{
@@ -105,12 +118,14 @@ func CvhPlayerEpisodesParse(c *http.Client, url string, refer string, ctx contex
 	return allSeason, nil
 }
 
-func CvhPlayerVideoThread(refer string, idVideo string ,c * http.Client, ctx context.Context)(string, error){
+func (cvh *CVH)VideoThread(refer string, idVideo string , ctx context.Context)(string, error){
+	c := cvh.Client
+	
 	url := 	"https://plapi.cdnvideohub.com/api/v1/player/sv/video/" + idVideo
 	
 	r, err := http.NewRequestWithContext(ctx,http.MethodGet, url, nil)
 	if err != nil{
-		return "", err
+		return "", fmt.Errorf("CvhVideoThread get %s: %w: %w", refer, entities.ErrUnknown, err)
 	}
 
 	r.Header.Set("accept", "application/json")
@@ -121,22 +136,22 @@ func CvhPlayerVideoThread(refer string, idVideo string ,c * http.Client, ctx con
 
 	res, err := c.Do(r)
 	if err != nil{
-		return "", err 
+		return "", fmt.Errorf("CvhVideoThread get %s: %w: %w", refer, gateways.ErrNetwork, err) 
 	}
 	
 	body, err := io.ReadAll(res.Body)
 	if err != nil{
-		return "", err
+		return "", fmt.Errorf("CvhVideoThread get %s: %w: %w", refer, entities.ErrUnknown, err)
 	}
 
 	var videoM3u8 videoM3u8
 
 	if err := json.Unmarshal(body, &videoM3u8); err != nil{
-		return "", err
+		return "", fmt.Errorf("CvhVideoThread get %s: %w: %w", refer, gateways.ErrSiteParse, err)
 	}
 	
-	if videoM3u8.Status != "ok"{
-		return "", gateways.NotData
+	if videoM3u8.Status != "ok" || videoM3u8.Source.HlsUrl == ""{
+		return "", fmt.Errorf("CvhVideoThread get %s: %w: %w", refer, gateways.ErrNotVideo, gateways.ErrNotFoundMetaData)
 	}
 	return videoM3u8.Source.HlsUrl, nil
 }
