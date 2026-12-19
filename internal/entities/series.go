@@ -36,13 +36,13 @@ func (q Quality) String() string{
 	case Q480p:
 		return "480"
 	case Q720p:
-		return "HD"
+		return "720"
 	case Q1080p:
-		return "Full HD"
+		return "1080"
 	case Q1440p:
-		return "2К"
+		return "1440"
 	case Q2160p:
-		return "4K"
+		return "2160"
 	default:
 		return "Неизвестно"
 	}
