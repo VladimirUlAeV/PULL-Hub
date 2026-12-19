@@ -118,7 +118,10 @@ func CvhPlayerEpisodesParse(c *http.Client, url string, refer string, ctx contex
 	return allSeason, nil
 }
 
-func (cvh *CVH)VideoThread(refer string, idVideo string , ctx context.Context)(string, error){
+func (cvh *CVH)VideoThread(ctx context.Context, name, idVideo, refer string, meta map[string]string) (string, error){
+	if name != "cvh"{
+		return "", entities.ErrNotSupport
+	}
 	c := cvh.Client
 	
 	url := 	"https://plapi.cdnvideohub.com/api/v1/player/sv/video/" + idVideo
@@ -150,7 +153,7 @@ func (cvh *CVH)VideoThread(refer string, idVideo string , ctx context.Context)(s
 		return "", fmt.Errorf("CvhVideoThread get %s: %w: %w", refer, gateways.ErrSiteParse, err)
 	}
 	
-	if videoM3u8.Status != "ok" || videoM3u8.Source.HlsUrl == ""{
+	if videoM3u8.Status != "STATUS_OK" || videoM3u8.Source.HlsUrl == ""{
 		return "", fmt.Errorf("CvhVideoThread get %s: %w: %w", refer, gateways.ErrNotVideo, gateways.ErrNotFoundMetaData)
 	}
 	return videoM3u8.Source.HlsUrl, nil

@@ -343,9 +343,7 @@ func playerContent(ctx context.Context, c *http.Client, refer, url string) (*ent
 }
 
 func (k * Kodik)AnimeGoforKodik(ctx context.Context, c * http.Client, KodikUrl, refer, voice string)(string, error){ //функция для получения ссылки для кодика из плеера
-	if strings.HasPrefix(KodikUrl, "https://kodikplayer.com/seria"){
-		return KodikUrl, nil
-	}
+	
 	doc, _, err := fetchPlayerDoc(ctx, c, KodikUrl, refer)
 	if err != nil{
 		return "", err
@@ -400,5 +398,5 @@ func (s *ScraperAnimeGo) Parse(ctx context.Context, url *neturl.URL) (any, error
 	}
 
 	seasons := []*entities.Season{season}
-	return entities.NewSeries(url.String(), animeLDJSON.Name, animeLDJSON.Image, seasons), nil
+	return entities.NewSeries("https://animego.me", animeLDJSON.Name, animeLDJSON.Image, seasons), nil
 }
