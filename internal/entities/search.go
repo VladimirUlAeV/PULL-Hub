@@ -5,7 +5,7 @@ type MediaType string
 const (
 	MediaTypeSeries MediaType = "series"
 //	MediaTypeMovie  MediaType = "movie"
-//	MediaTypeMusic  MediaType = "music"
+	MediaTypeMusic  MediaType = "music"
 )
 
 type SearchResult struct {
