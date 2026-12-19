@@ -62,11 +62,11 @@ func (s * SearchUsCas) Search(ctx context.Context, rawlink string)(*entities.Sea
 			slog.Error("", "err", err)
 			return nil, extractUserError(err)
 		}
-
 		switch d := data.(type){
 		case *entities.Series:
+			result := entities.NewSeriesResult(d)
 			slog.Info("успешный поиск", "url", link.String())
-			return  entities.NewSeriesResult(d), nil
+			return  result, nil
 		default:
 			slog.Error("неизвестный тип данных от парсера", "type", fmt.Sprintf("%T", data))
 			return nil, entities.ErrUnknown
@@ -75,5 +75,6 @@ func (s * SearchUsCas) Search(ctx context.Context, rawlink string)(*entities.Sea
 
 
 	slog.Warn("источник не поддерживается", "url", link.String())
+	
 	return nil, entities.ErrNotSupport
 }
