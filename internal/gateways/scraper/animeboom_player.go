@@ -1,6 +1,7 @@
 package scraper
 
 import (
+	"Hub/internal/entities"
 	"Hub/internal/gateways"
 	"context"
 	"encoding/json"
@@ -9,11 +10,11 @@ import (
 	"github.com/PuerkitoBio/goquery"
 )
 
-type Animeboom struct{
+type Animeboom struct {
 	Client *http.Client
 }
 
-func NewAnimeboom(c *http.Client) *Animeboom{
+func NewAnimeboom(c *http.Client) *Animeboom {
 	return &Animeboom{
 		Client: c,
 	}
@@ -30,22 +31,25 @@ type aniboomStream struct {
 	Type string `json:"type"`
 }
 
-func (a * Animeboom)VideoThread(Url string, refer string, ctx context.Context)(string, error){
+func (a *Animeboom) VideoThread(ctx context.Context, name, Url, refer string, meta map[string]string) (string, error) {
+	if name != "aniboom"{
+		return "", entities.ErrNotSupport
+	}
 	c := a.Client
 	r, err := gateways.NewBasicRequst(ctx, Url)
-	if err != nil{
+	if err != nil {
 		return "", err
 	}
 	r.Header.Set("referer", refer)
 	r.Header.Set("sec-ch-ua", `"Not-A.Brand";v="99", "Google Chrome";v="157", "Chromium";v="157"`)
-	
+
 	res, err := c.Do(r)
-	if err != nil{
+	if err != nil {
 		return "", err
 	}
 	defer res.Body.Close()
 	doc, err := goquery.NewDocumentFromReader(res.Body)
-	if err != nil{
+	if err != nil {
 		return "", err
 	}
 	rawParams, exists := doc.Find("video#video").First().Attr("data-parameters")
@@ -62,6 +66,6 @@ func (a * Animeboom)VideoThread(Url string, refer string, ctx context.Context)(s
 	if err := json.Unmarshal([]byte(params.HLS), &stream); err != nil {
 		return "", err
 	}
-	
+
 	return stream.Src, nil
 }

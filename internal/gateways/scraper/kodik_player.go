@@ -1,7 +1,8 @@
 package scraper
 
 import (
-//	"Hub/internal/gateways"
+	//	"Hub/internal/gateways"
+	"Hub/internal/entities"
 	"context"
 	"encoding/base64"
 	"encoding/json"
@@ -68,7 +69,23 @@ func decodeKodikLink(encoded string) (string, error) {
 	return link, nil
 }
 
-func (k *Kodik)VideoThread(Url string, refer string, ctx context.Context)(string, error) {
+func (k *Kodik)VideoThread(ctx context.Context, name, Url, refer string, meta map[string]string) (string, error){
+	if name != "kodik"{
+		return "", entities.ErrNotSupport
+	}
+
+	if !strings.HasPrefix(Url, "https://kodikplayer.com/seria"){
+		voice, ok := meta["voice"]
+		if !ok{
+			return "", nil
+		}
+		kodiktrueurl, err := k.AnimeGoforKodik(ctx, k.Client, Url, refer, voice)
+		if err != nil{
+			return "", err
+		}
+		Url = kodiktrueurl
+	}
+	
 	c := k.Client
 	r, err := http.NewRequestWithContext(ctx, http.MethodGet, Url, nil)
 	if err != nil{
