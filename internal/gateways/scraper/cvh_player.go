@@ -2,7 +2,6 @@ package scraper
 
 import (
 	"Hub/internal/entities"
-	"Hub/internal/gateways"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -55,10 +54,10 @@ func CvhPlayerEpisodesParse(c *http.Client, url string, refer string, ctx contex
 
 	res, err := c.Do(r)
 	if err != nil{
-		return nil, fmt.Errorf("CvhPlayerEpisodesParse get %s: %w: %w", url, gateways.ErrNetwork, err)
+		return nil, fmt.Errorf("CvhPlayerEpisodesParse get %s: %w: %w", url, entities.ErrNetwork, err)
 	}
 	if res.StatusCode != http.StatusOK{
-		return nil, fmt.Errorf("CvhPlayerEpisodesParse get %s: %w: %d", url, gateways.ErrNetwork, res.StatusCode)
+		return nil, fmt.Errorf("CvhPlayerEpisodesParse get %s: %w: %d", url, entities.ErrNetwork, res.StatusCode)
 	}
 	defer res.Body.Close()
 	body, err := io.ReadAll(res.Body)
@@ -68,7 +67,7 @@ func CvhPlayerEpisodesParse(c *http.Client, url string, refer string, ctx contex
 
 	var episodesData episodesJson
 	if err := json.Unmarshal(body, &episodesData); err != nil{
-		return nil, fmt.Errorf("CvhPlayerEpisodesParse get %s: %w: %w", url, gateways.ErrSiteParse, err)
+		return nil, fmt.Errorf("CvhPlayerEpisodesParse get %s: %w: %w", url, entities.ErrSiteParse, err)
 	}
 	
 	var allSeason []*entities.Season
@@ -139,22 +138,22 @@ func (cvh *CVH)VideoThread(ctx context.Context, name, idVideo, refer string, met
 
 	res, err := c.Do(r)
 	if err != nil{
-		return "", fmt.Errorf("CvhVideoThread get %s: %w: %w", refer, gateways.ErrNetwork, err) 
+		return "", fmt.Errorf("CvhVideoThread get %s: %w: %w", refer, entities.ErrNetwork, err) 
 	}
 	
 	body, err := io.ReadAll(res.Body)
 	if err != nil{
-		return "", fmt.Errorf("CvhVideoThread get %s: %w: %w", refer, entities.ErrUnknown, err)
+		return "", fmt.Errorf("CvhVideoThread get %s: %w", refer, err)
 	}
 
 	var videoM3u8 videoM3u8
 
 	if err := json.Unmarshal(body, &videoM3u8); err != nil{
-		return "", fmt.Errorf("CvhVideoThread get %s: %w: %w", refer, gateways.ErrSiteParse, err)
+		return "", fmt.Errorf("CvhVideoThread get %s: %w: %w", refer, entities.ErrSiteParse, err)
 	}
 	
 	if videoM3u8.Status != "STATUS_OK" || videoM3u8.Source.HlsUrl == ""{
-		return "", fmt.Errorf("CvhVideoThread get %s: %w: %w", refer, gateways.ErrNotVideo, gateways.ErrNotFoundMetaData)
+		return "", fmt.Errorf("Не найдены ссылки на поток для скачивания, CvhVideoThread get %s: %w", refer, entities.ErrNotVideo)
 	}
 	return videoM3u8.Source.HlsUrl, nil
 }
