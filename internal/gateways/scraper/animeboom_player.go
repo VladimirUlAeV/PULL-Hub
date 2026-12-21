@@ -54,7 +54,7 @@ func (a *Animeboom) VideoThread(ctx context.Context, name, Url, refer string, me
 	}
 	rawParams, exists := doc.Find("video#video").First().Attr("data-parameters")
 	if !exists {
-		return "", gateways.ErrNotFound
+		return "", entities.ErrNotFound
 	}
 
 	var params aniboomParams

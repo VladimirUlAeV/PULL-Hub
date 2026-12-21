@@ -3,7 +3,7 @@ package usecases
 import (
 	"context"
 	"errors"
-	"log/slog"
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -153,23 +153,18 @@ func (s *Scheduler) createDownloadTheard(
 		}
 		if err != nil {
 			file.SpeedDownload = ""
-			if file.Status == entities.StatusPaused || file.Status == entities.StatusCancelled || errors.Is(err, context.Canceled) {
-				slog.Info("Скачивание успешно остановлено или отменено", "источник", dstate.Info.Source, "название", dstate.Info.Title, "файл", file)
-			} else if !errors.Is(err, context.Canceled) {
-				slog.Error("Ошибка скачивания", "err", err, "источник", dstate.Info.Source, "название", dstate.Info.Title, "файл", file)
-				file.Err = err.Error()
+			if !errors.Is(err, context.Canceled) {				
+				file.Err = filterErr(fmt.Errorf("Ошибка скачивания %s из %s для %+v по причине %w", dstate.Info.Title, dstate.Info.Source, *file, err)).Error()
 				file.Status = entities.StatusFailed
 			}
 		} else {
 			if file.Status != entities.StatusCompleted {
-				slog.Info("Скачивание файла успешно завершено", "источник", dstate.Info.Source, "название", dstate.Info.Title, "файл", file)
 				file.Progress = 100
 				file.SpeedDownload = ""
 				dstate.Completed++
 				file.Status = entities.StatusCompleted
 				if dstate.Completed == dstate.Total {
 					dstate.Status = entities.StatusCompleted
-					slog.Info("Скачивание успешно завершено", "источник", dstate.Info.Source, "название", dstate.Info.Title)
 				}
 			}
 		}
@@ -192,11 +187,11 @@ func (s *Scheduler) createDownloadTheard(
 		defer cancelDB()
 		if dstatecopy.Status == entities.StatusCompleted{
 			if err := s.db.Delete(cDB, dstatecopy.ID); err != nil{
-				slog.Error("Не удалось обновить базу данных", "err", err, "источник", dstatecopy.Info.Source, "название", dstatecopy.Info.Title)
+				_ = filterErr(fmt.Errorf("%s не удалось удалить из базы данных по причине %w", dstatecopy.Info.Title, err))
 			}
 		}else{
 			if err := s.db.Update(cDB, dstatecopy); err != nil {
-				slog.Error("Не удалось обновить базу данных", "err", err, "источник", dstatecopy.Info.Source, "название", dstatecopy.Info.Title)
+				_ = filterErr(fmt.Errorf("%s не удалось записать в базу данных по причине %w", dstatecopy.Info.Title, err))
 			}
 		}
 		
@@ -231,8 +226,7 @@ func recalcStatus(state *entities.DownloadState) {
 
 func (s *Scheduler) Start(req entities.DownloadRequest) error {
 	if req.Info.Title == "" || req.Info.Source == "" || len(req.Files) == 0 {
-		slog.Error("Не удалось начать скачивание")
-		return ErrDownloadReq
+		return filterErr(entities.ErrDownloadReq)
 	}
 	var dir string
 	config := s.config.Get()
@@ -242,16 +236,14 @@ func (s *Scheduler) Start(req entities.DownloadRequest) error {
 		dir = filepath.Join(config.SaveDefault, entities.StopSymbol.Replace(req.Info.Dir))
 	}
 	if err := os.MkdirAll(dir, 0o755); err != nil {
-		slog.Error("Не удалось обнаружить папку для сохранения", "err", err, "название папки", dir)
-		return ErrDownloadDir
+		return filterErr(fmt.Errorf("Не удалось создать папку с таким путем %s для сохранения по причине %w, userErr: %w", dir, err, entities.ErrDownloadDir))
 	}
 
 	cDB, cancel := context.WithTimeout(s.rootCtx, 3 * time.Second)
 	defer cancel()
 	state := entities.NewDownloadState(req.Info, req.Files, dir)
 	if err := s.db.New(cDB, *state); err != nil {
-		slog.Error("Не удалось создать запись", "err", err, "источник", state.Info.Source, "название", state.Info.Title)
-		return ErrDownloadReq
+		return filterErr(fmt.Errorf("%s не удалось создать запись для базы данных по причине %w, UserErr: %w", state.Info.Title, err, entities.ErrDownloadReq))
 	}
 	s.mu.Lock()
 	s.states = append(s.states, state)
@@ -264,7 +256,7 @@ func (s *Scheduler) Start(req entities.DownloadRequest) error {
 	return nil
 }
 
-func (s *Scheduler) Cancel(stateID, fileID string) error {
+func (s *Scheduler) Cancel(stateID, fileID string) {
 	var found bool
 	var state *entities.DownloadState
 	var stateIndex int
@@ -278,7 +270,7 @@ func (s *Scheduler) Cancel(stateID, fileID string) error {
 	}
 	if state == nil {
 		s.mu.Unlock()
-		return nil
+		return 
 	}
 	if fileID == "" {
 		for i, file := range state.Items {
@@ -320,7 +312,7 @@ func (s *Scheduler) Cancel(stateID, fileID string) error {
 	}
 	if !found {
 		s.mu.Unlock()
-		return nil
+		return 
 	}
 	statecopy := *state
 	statecopy.Items = slices.Clone(state.Items)
@@ -330,22 +322,21 @@ func (s *Scheduler) Cancel(stateID, fileID string) error {
 	switch statecopy.Status {
 	case entities.StatusCancelled:
 		if err := s.db.Delete(cDB, stateID); err != nil {
-			slog.Error("Не удалось удалить запись", "err", err, "источник", statecopy.Info.Source, "название", statecopy.Info.Title)
+			_ = filterErr(fmt.Errorf("%s не удалось удалить из базы данных по причине %w", statecopy.Info.Title, err))
 		}
 	case entities.StatusCompleted:
 		if err := s.db.Delete(cDB, stateID); err != nil {
-			slog.Error("Не удалось удалить запись", "err", err, "источник", statecopy.Info.Source, "название", statecopy.Info.Title)
+			_ = filterErr(fmt.Errorf("%s не удалось удалить из базы данных по причине %w", statecopy.Info.Title, err))
 		}
 	default:
 		if err := s.db.Update(cDB, statecopy); err != nil {
-			slog.Error("Не удалось обновить запись", "err", err, "источник", statecopy.Info.Source, "название", statecopy.Info.Title)
+			_ = filterErr(fmt.Errorf("%s не удалось записать в базу данных по причине %w", statecopy.Info.Title, err))
 		}
 	}
 	s.front.EmitState(statecopy)
-	return nil
 }
 
-func (s *Scheduler) Stop(stateID, fileID string) error { // пауза
+func (s *Scheduler) Stop(stateID, fileID string) { // пауза
 	var state *entities.DownloadState
 	var changed bool
 	s.mu.Lock()
@@ -357,7 +348,7 @@ func (s *Scheduler) Stop(stateID, fileID string) error { // пауза
 	}
 	if state == nil {
 		s.mu.Unlock()
-		return nil
+		return 
 	}
 	if fileID == "" {
 		for i, file := range state.Items {
@@ -390,7 +381,7 @@ func (s *Scheduler) Stop(stateID, fileID string) error { // пауза
 	}
 	if !changed {
 		s.mu.Unlock()
-		return nil
+		return
 	}
 	recalcStatus(state)
 	statecopy := *state
@@ -399,13 +390,12 @@ func (s *Scheduler) Stop(stateID, fileID string) error { // пауза
 	cDB, cancel := context.WithTimeout(s.rootCtx, 3 * time.Second)
 	defer cancel()
 	if err := s.db.Update(cDB, statecopy); err != nil {
-		slog.Error("Не удалось обновить запись", "err", err, "источник", statecopy.Info.Source, "название", statecopy.Info.Title)
+		_ = filterErr(fmt.Errorf("%s не удалось записать в базу данных по причине %w", statecopy.Info.Title, err))
 	}
 	s.front.EmitState(statecopy)
-	return nil
 }
 
-func (s *Scheduler) Resume(stateID, fileID string) error {
+func (s *Scheduler) Resume(stateID, fileID string){
 	var state *entities.DownloadState
 	var changed bool
 	s.mu.Lock()
@@ -417,7 +407,7 @@ func (s *Scheduler) Resume(stateID, fileID string) error {
 	}
 	if state == nil {
 		s.mu.Unlock()
-		return nil
+		return 
 	}
 	if fileID == "" {
 		for i, file := range state.Items {
@@ -441,7 +431,7 @@ func (s *Scheduler) Resume(stateID, fileID string) error {
 	}
 	if !changed {
 		s.mu.Unlock()
-		return nil
+		return 
 	}
 	recalcStatus(state)
 	s.dispatcher()
@@ -451,10 +441,9 @@ func (s *Scheduler) Resume(stateID, fileID string) error {
 	cDB, cancel := context.WithTimeout(s.rootCtx, 3 * time.Second)
 	defer cancel()
 	if err := s.db.Update(cDB, statecopy); err != nil {
-		slog.Error("Не удалось обновить запись", "err", err, "источник", statecopy.Info.Source, "название", statecopy.Info.Title)
+		_ = filterErr(fmt.Errorf("%s не удалось записать в базу данных по причине %w", statecopy.Info.Title, err))
 	}
 	s.front.EmitState(statecopy)
-	return nil
 }
 
 func (s *Scheduler) Restore() error {
@@ -485,7 +474,7 @@ func (s *Scheduler) Restore() error {
 				cDB, cancel := context.WithTimeout(s.rootCtx, 3 * time.Second)
 				defer cancel()
 				if err := s.db.Update(cDB, *state); err != nil {
-					slog.Error("Не удалось обновить запись", "err", err, "источник", state.Info.Source, "название", state.Info.Title)
+					_ = filterErr(fmt.Errorf("%s не удалось записать в базу данных по причине %w", state.Info.Title, err))
 				}
 			}
 		}
@@ -505,7 +494,7 @@ func (s *Scheduler) Restore() error {
 				cDB, cancel := context.WithTimeout(s.rootCtx, 3 * time.Second)
 				defer cancel()
 				if err := s.db.Update(cDB, *state); err != nil {
-					slog.Error("Не удалось обновить запись", "err", err, "источник", state.Info.Source, "название", state.Info.Title)
+					_ = filterErr(fmt.Errorf("%s не удалось записать в базу данных по причине %w", state.Info.Title, err))
 				}
 			}
 		}

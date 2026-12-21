@@ -2,7 +2,6 @@ package usecases
 
 import (
 	"fmt"
-	"log/slog"
 	"sync"
 
 	"Hub/internal/entities"
@@ -32,10 +31,10 @@ type OSfileExplorer interface{
 
 func (s * Setting)checkData(cfg entities.Config) error {
 	if cfg.SaveDefault == ""{
-		return ErrSaveDefault
+		return entities.ErrSaveDefault
 	}
 	if cfg.DefaultQuality < entities.Q720p {
-		return ErrQualitySetting
+		return entities.ErrQualitySetting
 	}
 
 	return nil
@@ -44,7 +43,6 @@ func (s * Setting)checkData(cfg entities.Config) error {
 func NewSetting(cfgGateways CfgGateways, l UpdateLog, f OSfileExplorer) *Setting {
 	cfg, err := cfgGateways.Read()
 	if err != nil {
-		slog.Warn("Ошибка чтения конфига настроек", "err", err)
 		cfg = entities.NewDefaultConfig()
 	}
 	return &Setting{
@@ -64,22 +62,19 @@ func (s *Setting) Get() entities.Config{
 
 func (s *Setting) Update(cfg entities.Config) error {
 	if err := s.checkData(cfg); err != nil {
-		slog.Error("Применение пользовательских настроек", "err", err)
-		return err
+		return filterErr(entities.ErrUpdateSetting)
 	}
 	s.Mutex.Lock()
 	defer s.Mutex.Unlock()
 	if err := s.json.Write(cfg); err != nil {
-		slog.Error("Применение пользовательских настроек", "err", err)
-		return ErrUpdateSetting
+		return filterErr(fmt.Errorf("Ошибка записи в файл конфига по причине %w, UserErr: %w", err, entities.ErrUpdateSetting))
 	}
 	if cfg.WriteLog != s.actualConfig.WriteLog{
 		if err := s.updateLog.SetEnabled(cfg.WriteLog); err != nil{
-			return err
+			return filterErr(err)
 		}
 	}
 	s.actualConfig = cfg
-	slog.Info("Успешное обновление настроек")
 	return nil
 }
 
@@ -88,11 +83,9 @@ func (s *Setting) Reset() error {
 	s.Mutex.Lock()
 	defer s.Mutex.Unlock()
 	if err := s.json.Write(d); err != nil {
-		slog.Error("Сброс настроек", "err", err)
-		return ErrResetSetting
+		return filterErr(fmt.Errorf("Не удалось сохранить настройки по умолчанию в файл по причине %w, UserErr: %w", err, entities.ErrResetSetting))
 	}
 	s.actualConfig = d
-	slog.Info("Успешный сброс настроек")
 	return nil
 }
 
@@ -102,9 +95,7 @@ func (s *Setting) OpenExpWindow()(string, error){
 	s.Mutex.RUnlock()
 	path, err := s.fileExplorer.OpenDialog(c)
 	if err != nil{
-		slog.Error("Открытие окна выбора папки", "err", err)
-		return "", fmt.Errorf("Не удалось изменить папку для сохранения по причине: %w", err)
+		filterErr(err)
 	}
-	slog.Info("Успешный запуск окна выбора папки")
 	return path, nil
 }

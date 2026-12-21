@@ -5,7 +5,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log/slog"
 	"net/url"
 	"strings"
 	"time"
@@ -28,17 +27,17 @@ func NewSearchUsCas(providers ...Parse) *SearchUsCas{
 func validUrl(link string)(*url.URL, error){
 	source := strings.TrimSpace(link)
 	if source == ""{
-		return nil, ErrEmptyUrl
+		return nil, entities.ErrEmptyUrl
 	}
 	u, err := url.Parse(source)
 	if err != nil{
-		return nil, fmt.Errorf("%w: %w", ErrInvalidUrl, err)
+		return nil, fmt.Errorf("%w: %w", entities.ErrInvalidUrl, err)
 	}
 	if u.Scheme != "http" && u.Scheme != "https" {
-		return nil, fmt.Errorf("%w", ErrInvalidUrl)
+		return nil, entities.ErrInvalidUrl
 	}
 	if u.Hostname() == "" {
-		return nil, fmt.Errorf("%w", ErrInvalidUrl)
+		return nil, entities.ErrInvalidUrl
 	}
 	return u, nil
 }
@@ -46,8 +45,7 @@ func validUrl(link string)(*url.URL, error){
 func (s * SearchUsCas) Search(ctx context.Context, rawlink string)(*entities.SearchResult, error){
 	link, err := validUrl(rawlink)
 	if err != nil{
-		slog.Error("ошибка проверки ссылки", "url", rawlink, "err", err)
-		return nil, ErrInvalidUrl
+		return nil, filterErr(err)
 	}
 
 	ctx, cancel := context.WithTimeout(ctx, 10 * time.Second)
@@ -57,24 +55,17 @@ func (s * SearchUsCas) Search(ctx context.Context, rawlink string)(*entities.Sea
 		if err != nil{
 			if errors.Is(err, entities.ErrNotSupport){
 				continue
-			}
-			
-			slog.Error("", "err", err)
-			return nil, extractUserError(err)
+			}			
+			return nil, filterErr(err)
 		}
 		switch d := data.(type){
 		case *entities.Series:
 			result := entities.NewSeriesResult(d)
-			slog.Info("успешный поиск", "url", link.String())
-			return  result, nil
+			return result, nil
 		default:
-			slog.Error("неизвестный тип данных от парсера", "type", fmt.Sprintf("%T", data))
-			return nil, entities.ErrUnknown
+			return nil, filterErr(fmt.Errorf("неизвестный тип данных от парсера: %T", data))
 		}
 	}
 
-
-	slog.Warn("источник не поддерживается", "url", link.String())
-	
-	return nil, entities.ErrNotSupport
+	return nil, filterErr(entities.ErrNotSupport)
 }
