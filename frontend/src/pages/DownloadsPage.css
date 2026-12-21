@@ -1,0 +1,454 @@
+/* ==========================================================================
+   Страница загрузок
+   ========================================================================== */
+.downloads-scroll {
+  display: flex;
+  flex-direction: column;
+}
+
+.downloads-empty {
+  flex: 1;
+  min-height: 220px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: var(--text-muted);
+  user-select: none;
+}
+
+.downloads-empty-icon {
+  opacity: 0.45;
+}
+
+.downloads-empty-title {
+  margin: 0;
+  font-size: 14.5px;
+  color: var(--text-secondary);
+}
+
+.downloads-list {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Карточка задачи */
+.dl-card {
+  border-radius: 14px;
+  border: 1px solid var(--border-subtle);
+  background: rgba(255, 255, 255, 0.035);
+  overflow: hidden;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.dl-card:hover {
+  border-color: var(--border-control);
+}
+
+.dl-card-head {
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.dl-card-head--clickable {
+  cursor: pointer;
+  user-select: none;
+  outline: none;
+  transition: background-color 0.15s ease;
+}
+
+.dl-card-head--clickable:hover {
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.dl-card-head--clickable:focus-visible {
+  background: rgba(255, 255, 255, 0.045);
+}
+
+.dl-card-head--clickable .dl-card-info {
+  flex: 0 1 auto;
+}
+
+.dl-expand-hint {
+  flex: 1 0 auto;
+  padding: 0 12px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  pointer-events: none;
+  transition: color 0.15s ease;
+}
+
+.dl-card-head--clickable:hover .dl-expand-hint {
+  color: var(--text-secondary);
+}
+
+.dl-card-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.dl-title-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.dl-title {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 500;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.dl-title-sep {
+  flex-shrink: 0;
+  font-size: 14.5px;
+  color: var(--text-muted);
+  opacity: 0.65;
+}
+
+.dl-status-inline {
+  flex-shrink: 0;
+  font-size: 14.5px;
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+
+.dl-status-inline--active {
+  color: var(--text-secondary);
+}
+
+.dl-status-inline--queued {
+  color: var(--text-muted);
+}
+
+.dl-status-inline--paused {
+  color: var(--text-muted);
+}
+
+.dl-status-inline--warn,
+.dl-status-inline--error {
+  color: #ffffff;
+  font-weight: 500;
+}
+
+.dl-status-inline--done {
+  color: var(--text-primary);
+}
+
+.dl-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.dl-meta-item {
+  display: inline-flex;
+  align-items: center;
+}
+
+.dl-meta-item + .dl-meta-item::before {
+  content: "•";
+  margin-right: 6px;
+  opacity: 0.55;
+}
+
+.dl-meta-item--file {
+  color: var(--text-secondary);
+}
+
+.dl-single-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+/* Счётчик completed / total */
+.dl-counter {
+  flex-shrink: 0;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border-divider);
+  font-size: 12.5px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}
+
+/* Кнопки управления */
+.dl-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.dl-icon-btn {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-control);
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease,
+    opacity 0.15s ease;
+}
+
+.dl-icon-btn--sm {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+}
+
+.dl-icon-btn:hover:not(:disabled) {
+  background: var(--bg-control-hover);
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+
+.dl-icon-btn--confirm {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.45);
+  color: #ffffff;
+}
+
+.dl-icon-btn--confirm:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.22);
+  border-color: rgba(255, 255, 255, 0.68);
+  color: #ffffff;
+}
+
+.dl-icon-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* Компактный inline прогресс-бар */
+.dl-inline-progress {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.dl-inline-percent {
+  min-width: 32px;
+  text-align: right;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}
+
+.dl-progress-track {
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+
+.dl-progress-track--inline {
+  width: 92px;
+  height: 4px;
+}
+
+.dl-progress-fill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: #f4f4f5;
+  transition: width 0.22s ease, background-color 0.2s ease;
+}
+
+.dl-progress-fill--queued {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.dl-progress-fill--paused {
+  background: rgba(255, 255, 255, 0.36);
+}
+
+.dl-progress-fill--warn,
+.dl-progress-fill--error {
+  background: rgba(255, 255, 255, 0.55);
+}
+
+.dl-progress-fill--done {
+  background: #f4f4f5;
+}
+
+.dl-error-text {
+  margin: 0;
+  padding: 0 16px 12px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--color-error);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Раскрытие списка файлов в группе */
+.dl-items-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 0.24s cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 0.18s ease;
+}
+
+.dl-items-collapse--open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.dl-items-inner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.dl-items-list {
+  border-top: 1px solid var(--border-divider);
+  background: rgba(0, 0, 0, 0.16);
+  padding: 4px 16px 6px;
+  display: flex;
+  flex-direction: column;
+}
+
+.dl-file-row {
+  padding: 9px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-bottom: 1px solid var(--border-divider);
+}
+
+.dl-file-row:last-child {
+  border-bottom: none;
+}
+
+.dl-file-row .dl-error-text {
+  padding: 0 0 0 14px;
+}
+
+.dl-file-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.dl-file-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+
+.dl-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: rgba(255, 255, 255, 0.35);
+}
+
+.dl-dot--active {
+  background: #f4f4f5;
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.45);
+}
+
+.dl-dot--done {
+  background: #f4f4f5;
+}
+
+.dl-dot--paused {
+  background: rgba(255, 255, 255, 0.42);
+}
+
+.dl-dot--warn,
+.dl-dot--error {
+  background: #ffffff;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.24);
+}
+
+.dl-file-name {
+  font-size: 13px;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.dl-file-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.dl-file-speed {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}
+
+.dl-file-status {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.dl-file-status--active {
+  color: var(--text-primary);
+}
+
+.dl-file-status--paused {
+  color: var(--text-secondary);
+}
+
+.dl-file-status--error {
+  color: #ffffff;
+  font-weight: 500;
+}
+
+.dl-file-status--done {
+  color: var(--text-primary);
+}
+
+.dl-done-mark {
+  width: 26px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+}
