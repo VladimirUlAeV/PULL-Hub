@@ -4,6 +4,7 @@ import (
 	"Hub/internal/delivery/wails"
 	"Hub/internal/gateways"
 	"Hub/internal/gateways/config"
+	"Hub/internal/gateways/downloader"
 	"Hub/internal/gateways/explorer"
 	"Hub/internal/gateways/scraper"
 	"Hub/internal/gateways/sqlite"
@@ -44,7 +45,7 @@ func run() error{ //функция для сохранения логера
 		return err
 	}
 	animeGo := scraper.NewScraperAnimeGo(c)
-	downloader := gateways.NewDownloader(
+	downloader := downloader.NewDownloader(
 		scraper.NewAnimeboom(c.Client),
 		scraper.NewCVH(c.Client),
 		scraper.NewKodik(c.Client),

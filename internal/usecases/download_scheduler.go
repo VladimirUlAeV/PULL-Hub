@@ -34,6 +34,7 @@ type DB interface {
 
 type Downloader interface {
 	Download(ctx context.Context, source string, info entities.DownloadFileInfo, player string, dir string, quality entities.Quality, Meta map[string]string, OnProgress func(progress float64, speed string)) error // источник для выбора метода, ссылка
+	FilterLenName(dir, name string)(string, error)
 }
 
 type Front interface {
@@ -233,7 +234,8 @@ func (s *Scheduler) Start(req entities.DownloadRequest) error {
 	if req.Info.Dir == "" {
 		dir = config.SaveDefault
 	} else {
-		dir = filepath.Join(config.SaveDefault, entities.StopSymbol.Replace(req.Info.Dir))
+		path, _ := s.downloader.FilterLenName("", req.Info.Dir) 
+		dir = filepath.Join(config.SaveDefault, path)
 	}
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return filterErr(fmt.Errorf("Не удалось создать папку с таким путем %s для сохранения по причине %w, userErr: %w", dir, err, entities.ErrDownloadDir))

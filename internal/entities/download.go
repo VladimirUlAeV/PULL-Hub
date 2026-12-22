@@ -3,20 +3,10 @@ package entities
 import (
 	"encoding/json"
 	"strconv"
-	"strings"
 	"time"
 	"uuid"
 )
 
-var StopSymbol = strings.NewReplacer(
-	":", "",
-	"?", "",
-	"*", "",
-	`"`, "",
-	"|", "",
-	"<", "",
-	">", "",
-)
 
 type DownloadStatus int
 

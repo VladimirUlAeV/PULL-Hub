@@ -1,4 +1,4 @@
-package gateways
+package downloader
 
 import (
 	"os/exec"
