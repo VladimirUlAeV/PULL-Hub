@@ -1,4 +1,4 @@
-package gateways
+package downloader
 
 import (
 	"bufio"
@@ -44,8 +44,11 @@ func (d *Downloader) Download(ctx context.Context, source string, info entities.
 	if link == ""{
 		return entities.ErrNotSupport
 	}
-
-	outpurPath := filepath.Join(dir, entities.StopSymbol.Replace(info.FileName)+".%(ext)s")
+	fileName, err := d.FilterLenName(dir, info.FileName)
+	if err != nil{
+		return err
+	}
+	outpurPath := filepath.Join(dir, fileName + ".%(ext)s")
 	args := []string{ // аргументы строки для cmd
 		"--newline",
 		"--progress-template", "download:PROGRESS|%(progress._percent_str)s|%(progress._speed_str)s",

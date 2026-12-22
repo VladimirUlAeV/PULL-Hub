@@ -1,6 +1,6 @@
 //go:build !windows
 
-package gateways
+package downloader
 
 import (
 	"os/exec"
